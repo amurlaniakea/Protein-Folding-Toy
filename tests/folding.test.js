@@ -41,7 +41,7 @@ test("Trilingual support (ES, EN, FR), dark/light theme, and AlphaFold didactic 
 
 test("Sequence parsing, chain creation, and energy calculation behave deterministically", () => {
   const parsed = core.parseSequence("h-p + ? x 1 - h");
-  assert.deepEqual(parsed, ["H", "P", "+", "-", "H"]);
+  assert.deepEqual(parsed, ["H", "-", "P", "+", "-", "H"]);
   const chain = core.createChain("H+P-");
   assert.equal(chain.length, 4);
   assert.equal(chain[1].charge, 1);
