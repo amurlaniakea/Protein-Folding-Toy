@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Author: Pedro Sordo Martínez <amurlaniakea@gmail.com>
+// Author: Pedro Sordo Martinez <amurlaniakea@gmail.com>
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const core = require("../index.html");
+const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
+const htmlContent = fs.readFileSync(path.join(repoRoot, "index.html"), "utf8");
+const scriptMatch = htmlContent.match(/<script>([\s\S]*?)<\/script>/);
+assert.ok(scriptMatch, "Missing inline script in index.html");
+const sandbox = { module: { exports: {} }, exports: {}, console };
+vm.runInNewContext(scriptMatch[1], sandbox);
+const core = sandbox.module.exports;
 
 test("SPDX license header and author attribution exist across files", () => {
   const filesToCheck = [
@@ -24,25 +30,21 @@ test("SPDX license header and author attribution exist across files", () => {
 });
 
 test("Trilingual support (ES, EN, FR), dark/light theme, and AlphaFold didactic note exist", () => {
-  const html = fs.readFileSync(path.join(repoRoot, "index.html"), "utf8");
   const readme = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
-
   assert.ok(core.I18N.es && core.I18N.en && core.I18N.fr, "Missing ES/EN/FR dictionary entries");
-  assert.ok(html.includes('data-theme="dark"'), "Missing default dark theme");
-  assert.ok(html.includes("shadowBlur"), "Missing neon geodesic shadowBlur effect");
-  assert.ok(html.includes("AlphaFold"), "Missing AlphaFold didactic clarification");
+  assert.ok(htmlContent.includes("data-theme=\"dark\""), "Missing default dark theme");
+  assert.ok(htmlContent.includes("shadowBlur"), "Missing neon geodesic shadowBlur effect");
+  assert.ok(htmlContent.includes("AlphaFold"), "Missing AlphaFold didactic clarification");
   assert.ok(readme.includes("## Español") && readme.includes("## English") && readme.includes("## Français"), "Missing trilingual sections in README");
 });
 
 test("Sequence parsing, chain creation, and energy calculation behave deterministically", () => {
   const parsed = core.parseSequence("h-p + ? x 1 - h");
   assert.deepEqual(parsed, ["H", "P", "+", "-", "H"]);
-
   const chain = core.createChain("H+P-");
   assert.equal(chain.length, 4);
   assert.equal(chain[1].charge, 1);
   assert.equal(chain[3].charge, -1);
-
   const compactNodes = [
     { type: "H", charge: 0, x: 100, y: 100 },
     { type: "H", charge: 0, x: 118, y: 100 },
@@ -55,7 +57,6 @@ test("Sequence parsing, chain creation, and energy calculation behave determinis
     { type: "+", charge: 1, x: 250, y: 100 },
     { type: "-", charge: -1, x: 360, y: 100 }
   ];
-
   const eCompact = core.computeEnergies(compactNodes, { hydroStrength: 2.0, elecStrength: 2.0 });
   const eExtended = core.computeEnergies(extendedNodes, { hydroStrength: 2.0, elecStrength: 2.0 });
   assert.ok(eCompact.total < eExtended.total, "Compact favorable folding should have lower total energy");
