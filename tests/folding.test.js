@@ -2,9 +2,9 @@
 // Author: Pedro Sordo Martinez <amurlaniakea@gmail.com>
 
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { test } = require("node:test");
 
 const repoRoot = path.resolve(__dirname, "..");
 const htmlContent = fs.readFileSync(path.join(repoRoot, "index.html"), "utf8");
@@ -23,9 +23,9 @@ test("SPDX license header and author attribution exist across files", () => {
   ];
   for (const file of filesToCheck) {
     const content = fs.readFileSync(file, "utf8");
-    assert.ok(content.includes("SPDX-License-Identifier: AGPL-3.0-or-later"), `Missing SPDX in ${file}`);
-    assert.ok(content.includes("Pedro Sordo Martínez"), `Missing author in ${file}`);
-    assert.ok(content.includes("amurlaniakea@gmail.com"), `Missing email in ${file}`);
+    assert.ok(content.includes("SPDX-License-Identifier: AGPL-3.0-or-later"), "Missing SPDX in " + file);
+    assert.ok(content.includes("Pedro Sordo Martínez"), "Missing author in " + file);
+    assert.ok(content.includes("amurlaniakea@gmail.com"), "Missing email in " + file);
   }
 });
 
