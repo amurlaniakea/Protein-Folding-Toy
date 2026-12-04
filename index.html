@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Author: Pedro Sordo Martínez <amurlaniakea@gmail.com> -->
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protein-Folding-Toy — Plegamiento de Proteínas de Juguete</title>
+  <style>
+    :root {
+      --bg-app: #070b12;
+      --bg-panel: #0e1522;
+      --bg-card: #131c2d;
+      --bg-canvas: #060a11;
+      --text-main: #e6edf7;
+      --text-muted: #93a4bc;
+      --border-subtle: #23324a;
+      --accent-cyan: #22d3ee;
+      --accent-magenta: #e879f9;
+      --accent-amber: #fbbf24;
+      --accent-emerald: #34d399;
+      --accent-rose: #fb7185;
+      --spain-red: #ef4444;
+      --geodesic-stroke: rgba(34, 211, 238, 0.36);
+      --geodesic-glow: rgba(34, 211, 238, 0.85);
+      --grid-dot: rgba(147, 164, 188, 0.14);
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #eef3f8;
+      --bg-panel: #ffffff;
+      --bg-card: #f8fafc;
+      --bg-canvas: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-subtle: #cbd5e1;
+      --accent-cyan: #0284c7;
+      --accent-magenta: #c026d3;
+      --accent-amber: #d97706;
+      --accent-emerald: #059669;
+      --accent-rose: #e11d48;
+      --spain-red: #dc2626;
+      --geodesic-stroke: rgba(2, 132, 199, 0.42);
+      --geodesic-glow: rgba(14, 165, 233, 0.72);
+      --grid-dot: rgba(71, 85, 105, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-mono);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1.25rem;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand-block h1 {
+      font-size: 1.05rem;
+      letter-spacing: 0.03em;
+      color: var(--accent-cyan);
+    }
+
+    .brand-block p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-group {
+      display: inline-flex;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--bg-card);
+    }
+
+    button, select {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-main);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 0.42rem 0.7rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-group button {
+      border: none;
+      border-right: 1px solid var(--border-subtle);
+      border-radius: 0;
+    }
+
+    .btn-group button:last-child {
+      border-right: none;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    button.active, .btn-group button.active {
+      background: var(--accent-cyan);
+      color: #041018;
+      font-weight: 700;
+    }
+
+    .didactic-banner {
+      margin: 0.9rem 1.25rem 0;
+      padding: 0.75rem 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--accent-amber);
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: var(--text-main);
+    }
+
+    .didactic-banner strong {
+      color: var(--accent-amber);
+    }
+
+    main.workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      flex: 1;
+    }
+
+    @media (max-width: 920px) {
+      main.workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-panel {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.65rem 0.9rem;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      font-size: 0.76rem;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 430px;
+      background: var(--bg-canvas);
+    }
+
+    canvas#simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 430px;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas#simCanvas.dragging {
+      cursor: grabbing;
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 0.85rem 0.95rem;
+    }
+
+    .card h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-cyan);
+      margin-bottom: 0.6rem;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+
+    .metric-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 0.55rem 0.65rem;
+    }
+
+    .metric-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .metric-value {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .slider-row {
+      margin-bottom: 0.65rem;
+    }
+
+    .slider-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      margin-bottom: 0.25rem;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    .seq-row {
+      display: flex;
+      gap: 0.45rem;
+      margin-top: 0.5rem;
+    }
+
+    .seq-row input {
+      flex: 1;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 0.42rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-main);
+      text-transform: uppercase;
+    }
+
+    .legend-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.45rem;
+      font-size: 0.75rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--text-muted);
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .refs-list {
+      padding-left: 1.1rem;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    footer.site-footer {
+      padding: 0.85rem 1.25rem;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .motto {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .sig-green {
+      color: var(--accent-emerald);
+      font-weight: 700;
+    }
+
+    .sig-red {
+      color: var(--spain-red);
+      font-weight: 700;
+    }
+
+    a.repo-link {
+      color: var(--accent-cyan);
+      text-decoration: none;
+    }
+
+    a.repo-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-block">
+      <h1 id="t-title">Protein-Folding-Toy</h1>
+      <p id="t-subtitle">Simulador didáctico 2D de plegamiento y energía termodinámica</p>
+    </div>
+    <div class="controls-bar">
+      <div class="btn-group" role="group" aria-label="Language selector">
+        <button type="button" data-lang="es" class="active">ES</button>
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="fr">FR</button>
+      </div>
+      <button type="button" id="themeBtn" data-testid="theme-toggle">Modo Claro</button>
+      <button type="button" id="pauseBtn" data-testid="pause-toggle">Pausar</button>
+      <button type="button" id="resetBtn" data-testid="reset-btn">Reiniciar</button>
+    </div>
+  </header>
+
+  <div class="didactic-banner" role="note">
+    <strong id="t-didactic-label">Enfoque didáctico:</strong>
+    <span id="t-didactic-text">Este simulador NO compite con AlphaFold ni predice estructuras atómicas reales; muestra de forma visual e intuitiva cómo compiten el efecto hidrofóbico, las cargas eléctricas y el enlace de cadena al soltar la secuencia.</span>
+  </div>
+
+  <main class="workspace">
+    <section class="canvas-panel">
+      <div class="canvas-toolbar">
+        <span id="t-canvas-hint">Arrastra cualquier residuo en el lienzo y suéltalo para observar el plegamiento.</span>
+        <div>
+          <label for="presetSelect" id="t-preset-label">Secuencia:</label>
+          <select id="presetSelect">
+            <option value="HPHPPHHPHPPHPHHP">Núcleo HP clásico (16)</option>
+            <option value="HH+PPH-HPPH+PH-HH">Puentes salinos + H (16)</option>
+            <option value="++++PPPP----HHHH">Bloques cargados y H (16)</option>
+            <option value="HPHPHPHPHPHPHPHP">Alternancia H/P (16)</option>
+          </select>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="simCanvas" aria-label="2D protein folding canvas"></canvas>
+      </div>
+    </section>
+
+    <aside class="side-panel">
+      <div class="card">
+        <h2 id="t-energy-title">Energía y Métricas</h2>
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="metric-label" id="t-m-total">Energía Total (U)</span>
+            <span class="metric-value" id="valTotal">0.00</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label" id="t-m-hydro">Hidrofóbica / Agua</span>
+            <span class="metric-value" id="valHydro">0.00</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label" id="t-m-elec">Electrostática</span>
+            <span class="metric-value" id="valElec">0.00</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label" id="t-m-rg">Compacidad (Rg)</span>
+            <span class="metric-value" id="valRg">0.0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="t-params-title">Parámetros Físicos</h2>
+        <div class="slider-row">
+          <div class="slider-head">
+            <span id="t-s-hydro">Afinidad hidrofóbica (H)</span>
+            <span id="outHydro">1.40</span>
+          </div>
+          <input id="hydroSlider" type="range" min="0" max="3" step="0.1" value="1.4" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head">
+            <span id="t-s-elec">Acoplamiento electrostático (+/-)</span>
+            <span id="outElec">1.20</span>
+          </div>
+          <input id="elecSlider" type="range" min="0" max="3" step="0.1" value="1.2" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head">
+            <span id="t-s-temp">Agitación térmica (kT)</span>
+            <span id="outTemp">0.35</span>
+          </div>
+          <input id="tempSlider" type="range" min="0" max="1.5" step="0.05" value="0.35" />
+        </div>
+
+        <div class="seq-row">
+          <input id="customSeqInput" type="text" maxlength="28" value="HPHPPHHPHPPHPHHP" aria-label="Custom amino acid sequence" />
+          <button type="button" id="applySeqBtn">Aplicar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="t-legend-title">Residuos Simplificados</h2>
+        <ul class="legend-list">
+          <li class="legend-item"><span class="swatch" style="background:#f59e0b;"></span><span id="t-l-h">H: Hidrofóbico (evita agua)</span></li>
+          <li class="legend-item"><span class="swatch" style="background:#38bdf8;"></span><span id="t-l-p">P: Polar / afín al agua</span></li>
+          <li class="legend-item"><span class="swatch" style="background:#34d399;"></span><span id="t-l-pos">+: Carga positiva (+)</span></li>
+          <li class="legend-item"><span class="swatch" style="background:#fb7185;"></span><span id="t-l-neg">−: Carga negativa (−)</span></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 id="t-refs-title">Referencias Científicas</h2>
+        <ol class="refs-list">
+          <li>Dill, K. A. (1985). <em>Biochemistry</em>, 24(6), 1501–1509. (HP folding model)</li>
+          <li>Dill, K. A., &amp; MacCallum, J. L. (2012). <em>Science</em>, 338(6110), 1042–1046.</li>
+          <li>Jumper, J., et al. (2021). <em>Nature</em>, 596(7873), 583–589. (AlphaFold context)</li>
+        </ol>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <span class="motto">«Tecnósfera al servicio de la Biósfera.» — «La Paz Es El Camino.»</span>
+    <span>
+      <span class="sig-green">MagoPredator</span> · <span class="sig-red">SPAIN</span> ·
+      <a class="repo-link" href="https://github.com/amurlaniakea/Protein-Folding-Toy" target="_blank" rel="noopener noreferrer">GitHub Repo</a> ·
+      AGPL-3.0-or-later
+    </span>
+  </footer>
+
+  <script>
+    (function (global) {
+      "use strict";
+
+      const VALID_RESIDUES = new Set(["H", "P", "+", "-"]);
+
+      const I18N = {
+        es: {
+          title: "Protein-Folding-Toy",
+          subtitle: "Simulador didáctico 2D de plegamiento y energía termodinámica",
+          themeLight: "Modo Claro",
+          themeDark: "Modo Oscuro",
+          pause: "Pausar",
+          resume: "Reanudar",
+          reset: "Reiniciar",
+          didacticLabel: "Enfoque didáctico:",
+          didacticText: "Este simulador NO compite con AlphaFold ni predice estructuras atómicas reales; muestra de forma visual e intuitiva cómo compiten el efecto hidrofóbico, las cargas eléctricas y el enlace de cadena al soltar la secuencia.",
+          canvasHint: "Arrastra cualquier residuo en el lienzo y suéltalo para observar el plegamiento.",
+          presetLabel: "Secuencia:",
+          energyTitle: "Energía y Métricas",
+          mTotal: "Energía Total (U)",
+          mHydro: "Hidrofóbica / Agua",
+          mElec: "Electrostática",
+          mRg: "Compacidad (Rg)",
+          paramsTitle: "Parámetros Físicos",
+          sHydro: "Afinidad hidrofóbica (H)",
+          sElec: "Acoplamiento electrostático (+/-)",
+          sTemp: "Agitación térmica (kT)",
+          apply: "Aplicar",
+          legendTitle: "Residuos Simplificados",
+          lH: "H: Hidrofóbico (evita agua)",
+          lP: "P: Polar / afín al agua",
+          lPos: "+: Carga positiva (+)",
+          lNeg: "−: Carga negativa (−)",
+          refsTitle: "Referencias Científicas"
+        },
+        en: {
+          title: "Protein-Folding-Toy",
+          subtitle: "2D educational simulator of protein folding and thermodynamic energy",
+          themeLight: "Light Mode",
+          themeDark: "Dark Mode",
+          pause: "Pause",
+          resume: "Resume",
+          reset: "Reset",
+          didacticLabel: "Didactic focus:",
+          didacticText: "This toy simulator does NOT compete with AlphaFold or predict real atomic structures; it visually demonstrates how hydrophobic drive, electric charges, and chain connectivity compete when you release the sequence.",
+          canvasHint: "Drag any residue on the canvas and release to watch folding.",
+          presetLabel: "Sequence:",
+          energyTitle: "Energy & Metrics",
+          mTotal: "Total Energy (U)",
+          mHydro: "Hydrophobic / Water",
+          mElec: "Electrostatic",
+          mRg: "Compactness (Rg)",
+          paramsTitle: "Physical Parameters",
+          sHydro: "Hydrophobic affinity (H)",
+          sElec: "Electrostatic coupling (+/-)",
+          sTemp: "Thermal agitation (kT)",
+          apply: "Apply",
+          legendTitle: "Simplified Residues",
+          lH: "H: Hydrophobic (avoids water)",
+          lP: "P: Polar / water-friendly",
+          lPos: "+: Positive charge (+)",
+          lNeg: "−: Negative charge (−)",
+          refsTitle: "Scientific References"
+        },
+        fr: {
+          title: "Protein-Folding-Toy",
+          subtitle: "Simulateur pédagogique 2D de repliement et d'énergie thermodynamique",
+          themeLight: "Mode Clair",
+          themeDark: "Mode Sombre",
+          pause: "Pause",
+          resume: "Reprendre",
+          reset: "Réinitialiser",
+          didacticLabel: "Approche pédagogique :",
+          didacticText: "Ce simulateur ludique NE concurrence PAS AlphaFold et ne prédit pas de structures atomiques réelles ; il illustre comment l'effet hydrophobe, les charges électriques et la chaîne s'équilibrent au relâchement.",
+          canvasHint: "Glissez un résidu sur le canevas et relâchez pour observer le repliement.",
+          presetLabel: "Séquence :",
+          energyTitle: "Énergie et Métriques",
+          mTotal: "Énergie Totale (U)",
+          mHydro: "Hydrophobe / Eau",
+          mElec: "Électrostatique",
+          mRg: "Compacité (Rg)",
+          paramsTitle: "Paramètres Physiques",
+          sHydro: "Affinité hydrophobe (H)",
+          sElec: "Couplage électrostatique (+/-)",
+          sTemp: "Agitation thermique (kT)",
+          apply: "Appliquer",
+          legendTitle: "Résidus Simplifiés",
+          lH: "H : Hydrophobe (évite l'eau)",
+          lP: "P : Polaire / affinité eau",
+          lPos: "+ : Charge positive (+)",
+          lNeg: "− : Charge négative (−)",
+          refsTitle: "Références Scientifiques"
+        }
+      };
+
+      function parseSequence(raw) {
+        if (typeof raw !== "string") return [];
+        const normalized = raw.trim().toUpperCase().replace(/\s+/g, "");
+        const chars = [];
+        for (const ch of normalized) {
+          if (VALID_RESIDUES.has(ch)) {
+            chars.push(ch);
+          }
+        }
+        return chars;
+      }
+
+      function createChain(sequence, spacing = 30, startX = 120, startY = 220) {
+        const seq = parseSequence(sequence);
+        const list = seq.length >= 2 ? seq : ["H", "P", "H", "P"];
+        return list.map((type, idx) => ({
+          id: idx,
+          type,
+          charge: type === "+" ? 1 : type === "-" ? -1 : 0,
+          x: startX + idx * spacing,
+          y: startY + Math.sin(idx * 0.5) * 6,
+          vx: 0,
+          vy: 0,
+          fx: 0,
+          fy: 0
+        }));
+      }
+
+      function computeEnergies(nodes, params = {}) {
+        const hydroStrength = typeof params.hydroStrength === "number" ? params.hydroStrength : 1.4;
+        const elecStrength = typeof params.elecStrength === "number" ? params.elecStrength : 1.2;
+        const bondLength = typeof params.bondLength === "number" ? params.bondLength : 30;
+
+        let bondE = 0;
+        let hydroE = 0;
+        let elecE = 0;
+        let stericE = 0;
+
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          if (a.type === "H") {
+            hydroE += 0.25 * hydroStrength;
+          } else if (a.type === "P") {
+            hydroE -= 0.15 * hydroStrength;
+          }
+
+          if (i < nodes.length - 1) {
+            const b = nodes[i + 1];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 1e-5;
+            const diff = dist - bondLength;
+            bondE += 0.5 * 0.45 * diff * diff * 0.01;
+          }
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const c = nodes[j];
+            const dx = c.x - a.x;
+            const dy = c.y - a.y;
+            const dist = Math.hypot(dx, dy) || 1e-5;
+
+            if (dist < bondLength * 0.85) {
+              const overlap = bondLength * 0.85 - dist;
+              stericE += 0.5 * 1.2 * overlap * overlap * 0.02;
+            }
+
+            if (a.type === "H" && c.type === "H" && dist < bondLength * 2.2) {
+              hydroE -= 0.65 * hydroStrength * Math.exp(-dist / (bondLength * 1.4));
+            }
+
+            if (a.charge !== 0 && c.charge !== 0) {
+              const qProd = a.charge * c.charge;
+              elecE += (qProd * elecStrength * 18) / (dist + 8);
+            }
+          }
+        }
+
+        let cx = 0;
+        let cy = 0;
+        for (const n of nodes) {
+          cx += n.x;
+          cy += n.y;
+        }
+        cx /= Math.max(1, nodes.length);
+        cy /= Math.max(1, nodes.length);
+
+        let sumSq = 0;
+        for (const n of nodes) {
+          const dx = n.x - cx;
+          const dy = n.y - cy;
+          sumSq += dx * dx + dy * dy;
+        }
+        const rg = Math.sqrt(sumSq / Math.max(1, nodes.length));
+        const total = bondE + hydroE + elecE + stericE;
+
+        return {
+          total,
+          bond: bondE,
+          hydro: hydroE,
+          elec: elecE,
+          steric: stericE,
+          rg
+        };
+      }
+
+      const Core = {
+        VALID_RESIDUES,
+        I18N,
+        parseSequence,
+        createChain,
+        computeEnergies
+      };
+
+      if (typeof module !== "undefined" && module.exports) {
+        module.exports = Core;
+      }
+      global.ProteinFoldingCore = Core;
+
+      if (typeof document === "undefined") return;
+
+      const canvas = document.getElementById("simCanvas");
+      const ctx = canvas.getContext("2d");
+      const themeBtn = document.getElementById("themeBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const presetSelect = document.getElementById("presetSelect");
+      const customSeqInput = document.getElementById("customSeqInput");
+      const applySeqBtn = document.getElementById("applySeqBtn");
+      const hydroSlider = document.getElementById("hydroSlider");
+      const elecSlider = document.getElementById("elecSlider");
+      const tempSlider = document.getElementById("tempSlider");
+
+      const state = {
+        lang: "es",
+        theme: "dark",
+        paused: false,
+        sequence: "HPHPPHHPHPPHPHHP",
+        nodes: [],
+        dragIndex: -1,
+        pointerX: 0,
+        pointerY: 0,
+        params: {
+          hydroStrength: 1.4,
+          elecStrength: 1.2,
+          temperature: 0.35,
+          bondLength: 30
+        }
+      };
+
+      function getPalette() {
+        const isDark = state.theme === "dark";
+        return {
+          H: "#f59e0b",
+          P: "#38bdf8",
+          "+": "#34d399",
+          "-": "#fb7185",
+          backbone: isDark ? "#cbd5e1" : "#334155",
+          geodesicStroke: isDark ? "rgba(34, 211, 238, 0.38)" : "rgba(2, 132, 199, 0.45)",
+          geodesicGlow: isDark ? "rgba(34, 211, 238, 0.9)" : "rgba(14, 165, 233, 0.75)",
+          gridDot: isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(71, 85, 105, 0.2)",
+          nodeText: "#060b13"
+        };
+      }
+
+      function applyLanguage(lang) {
+        state.lang = I18N[lang] ? lang : "es";
+        const dict = I18N[state.lang];
+        document.documentElement.lang = state.lang;
+
+        document.querySelectorAll("[data-lang]").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-lang") === state.lang);
+        });
+
+        document.getElementById("t-title").textContent = dict.title;
+        document.getElementById("t-subtitle").textContent = dict.subtitle;
+        themeBtn.textContent = state.theme === "dark" ? dict.themeLight : dict.themeDark;
+        pauseBtn.textContent = state.paused ? dict.resume : dict.pause;
+        resetBtn.textContent = dict.reset;
+        document.getElementById("t-didactic-label").textContent = dict.didacticLabel;
+        document.getElementById("t-didactic-text").textContent = dict.didacticText;
+        document.getElementById("t-canvas-hint").textContent = dict.canvasHint;
+        document.getElementById("t-preset-label").textContent = dict.presetLabel;
+        document.getElementById("t-energy-title").textContent = dict.energyTitle;
+        document.getElementById("t-m-total").textContent = dict.mTotal;
+        document.getElementById("t-m-hydro").textContent = dict.mHydro;
+        document.getElementById("t-m-elec").textContent = dict.mElec;
+        document.getElementById("t-m-rg").textContent = dict.mRg;
+        document.getElementById("t-params-title").textContent = dict.paramsTitle;
+        document.getElementById("t-s-hydro").textContent = dict.sHydro;
+        document.getElementById("t-s-elec").textContent = dict.sElec;
+        document.getElementById("t-s-temp").textContent = dict.sTemp;
+        applySeqBtn.textContent = dict.apply;
+        document.getElementById("t-legend-title").textContent = dict.legendTitle;
+        document.getElementById("t-l-h").textContent = dict.lH;
+        document.getElementById("t-l-p").textContent = dict.lP;
+        document.getElementById("t-l-pos").textContent = dict.lPos;
+        document.getElementById("t-l-neg").textContent = dict.lNeg;
+        document.getElementById("t-refs-title").textContent = dict.refsTitle;
+      }
+
+      function applyTheme(theme) {
+        state.theme = theme === "light" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", state.theme);
+        applyLanguage(state.lang);
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(global.devicePixelRatio || 1, 2);
+        const width = Math.max(300, Math.floor(rect.width));
+        const height = Math.max(320, Math.floor(rect.height));
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { width, height };
+      }
+
+      function resetChain(seqStr) {
+        const parsed = parseSequence(seqStr || state.sequence);
+        const finalSeq = parsed.length >= 2 ? parsed.join("") : "HPHPPHHPHPPHPHHP";
+        state.sequence = finalSeq;
+        customSeqInput.value = finalSeq;
+        const { width, height } = resizeCanvas();
+        const totalSpan = Math.min(width - 90, (finalSeq.length - 1) * state.params.bondLength);
+        const spacing = finalSeq.length > 1 ? totalSpan / (finalSeq.length - 1) : state.params.bondLength;
+        const startX = Math.max(45, (width - totalSpan) * 0.5);
+        const startY = height * 0.45;
+        state.nodes = createChain(finalSeq, spacing, startX, startY);
+      }
+
+      function stepPhysics(width, height) {
+        if (state.paused) return;
+        const nodes = state.nodes;
+        const kBond = 0.24;
+        const restLen = state.params.bondLength;
+
+        for (const n of nodes) {
+          n.fx = 0;
+          n.fy = 0;
+        }
+
+        for (let i = 0; i < nodes.length - 1; i++) {
+          const a = nodes[i];
+          const b = nodes[i + 1];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 1e-5;
+          const diff = dist - restLen;
+          const force = kBond * diff;
+          const nx = dx / dist;
+          const ny = dy / dist;
+
+          a.fx += nx * force;
+          a.fy += ny * force;
+          b.fx -= nx * force;
+          b.fy -= ny * force;
+        }
+
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 1e-5;
+            const nx = dx / dist;
+            const ny = dy / dist;
+
+            const minSep = restLen * 0.85;
+            if (dist < minSep) {
+              const rep = (minSep - dist) * 0.45;
+              a.fx -= nx * rep;
+              a.fy -= ny * rep;
+              b.fx += nx * rep;
+              b.fy += ny * rep;
+            }
+
+            if (a.type === "H" && b.type === "H" && dist < restLen * 3.2) {
+              const hydroF = 0.08 * state.params.hydroStrength * (1 - dist / (restLen * 3.2));
+              a.fx += nx * hydroF;
+              a.fy += ny * hydroF;
+              b.fx -= nx * hydroF;
+              b.fy -= ny * hydroF;
+            }
+
+            if (a.charge !== 0 && b.charge !== 0) {
+              const qProd = a.charge * b.charge;
+              const rawElec = (qProd * state.params.elecStrength * 65) / ((dist + 12) * (dist + 12));
+              const clamped = Math.max(-0.6, Math.min(0.6, rawElec));
+              a.fx -= nx * clamped;
+              a.fy -= ny * clamped;
+              b.fx += nx * clamped;
+              b.fy += ny * clamped;
+            }
+          }
+        }
+
+        const margin = 26;
+        const damping = 0.86;
+        const jitter = state.params.temperature * 0.45;
+
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          if (i === state.dragIndex) {
+            n.x = state.pointerX;
+            n.y = state.pointerY;
+            n.vx = 0;
+            n.vy = 0;
+            continue;
+          }
+
+          n.vx = (n.vx + n.fx) * damping + (Math.random() - 0.5) * jitter;
+          n.vy = (n.vy + n.fy) * damping + (Math.random() - 0.5) * jitter;
+          n.x += n.vx;
+          n.y += n.vy;
+
+          if (n.x < margin) {
+            n.x = margin;
+            n.vx = Math.abs(n.vx) * 0.5;
+          } else if (n.x > width - margin) {
+            n.x = width - margin;
+            n.vx = -Math.abs(n.vx) * 0.5;
+          }
+
+          if (n.y < margin) {
+            n.y = margin;
+            n.vy = Math.abs(n.vy) * 0.5;
+          } else if (n.y > height - margin) {
+            n.y = height - margin;
+            n.vy = -Math.abs(n.vy) * 0.5;
+          }
+        }
+      }
+
+      function drawGeodesics(width, height, palette) {
+        ctx.save();
+        ctx.strokeStyle = palette.geodesicStroke;
+        ctx.shadowColor = palette.geodesicGlow;
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 1.15;
+
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const maxR = Math.hypot(cx, cy);
+        const rings = 4;
+        const spokes = 12;
+
+        for (let r = 1; r <= rings; r++) {
+          const radius = (maxR * r) / (rings + 0.5);
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        for (let s = 0; s < spokes; s++) {
+          const angle = (s * Math.PI * 2) / spokes;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(angle) * maxR, cy + Math.sin(angle) * maxR);
+          ctx.stroke();
+        }
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = palette.gridDot;
+        const step = 36;
+        for (let gx = step; gx < width; gx += step) {
+          for (let gy = step; gy < height; gy += step) {
+            ctx.fillRect(gx - 1, gy - 1, 2, 2);
+          }
+        }
+        ctx.restore();
+      }
+
+      function renderScene(width, height) {
+        const palette = getPalette();
+        ctx.clearRect(0, 0, width, height);
+        drawGeodesics(width, height, palette);
+
+        const nodes = state.nodes;
+        if (!nodes.length) return;
+
+        ctx.save();
+        ctx.strokeStyle = palette.backbone;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        nodes.forEach((n, idx) => {
+          if (idx === 0) ctx.moveTo(n.x, n.y);
+          else ctx.lineTo(n.x, n.y);
+        });
+        ctx.stroke();
+
+        const radius = 13;
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = palette[n.type] || "#94a3b8";
+          ctx.fill();
+          ctx.lineWidth = i === state.dragIndex ? 3 : 1.5;
+          ctx.strokeStyle = i === state.dragIndex ? "#ffffff" : "rgba(15, 23, 42, 0.55)";
+          ctx.stroke();
+
+          ctx.fillStyle = palette.nodeText;
+          ctx.font = "bold 11px " + getComputedStyle(document.body).fontFamily;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(n.type, n.x, n.y + 0.5);
+        }
+        ctx.restore();
+      }
+
+      function updateMetrics() {
+        const e = computeEnergies(state.nodes, state.params);
+        document.getElementById("valTotal").textContent = e.total.toFixed(2);
+        document.getElementById("valHydro").textContent = e.hydro.toFixed(2);
+        document.getElementById("valElec").textContent = e.elec.toFixed(2);
+        document.getElementById("valRg").textContent = e.rg.toFixed(1);
+      }
+
+      function getCanvasCoords(evt) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: evt.clientX - rect.left,
+          y: evt.clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener("pointerdown", (evt) => {
+        const pt = getCanvasCoords(evt);
+        state.pointerX = pt.x;
+        state.pointerY = pt.y;
+        let closest = -1;
+        let bestDist = 22;
+        state.nodes.forEach((n, idx) => {
+          const d = Math.hypot(n.x - pt.x, n.y - pt.y);
+          if (d < bestDist) {
+            bestDist = d;
+            closest = idx;
+          }
+        });
+        if (closest >= 0) {
+          state.dragIndex = closest;
+          canvas.setPointerCapture(evt.pointerId);
+          canvas.classList.add("dragging");
+        }
+      });
+
+      canvas.addEventListener("pointermove", (evt) => {
+        if (state.dragIndex < 0) return;
+        const pt = getCanvasCoords(evt);
+        state.pointerX = pt.x;
+        state.pointerY = pt.y;
+      });
+
+      function releaseDrag(evt) {
+        if (state.dragIndex >= 0) {
+          if (evt && canvas.hasPointerCapture(evt.pointerId)) {
+            canvas.releasePointerCapture(evt.pointerId);
+          }
+          state.dragIndex = -1;
+          canvas.classList.remove("dragging");
+        }
+      }
+
+      canvas.addEventListener("pointerup", releaseDrag);
+      canvas.addEventListener("pointercancel", releaseDrag);
+
+      document.querySelectorAll("[data-lang]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applyLanguage(btn.getAttribute("data-lang"));
+        });
+      });
+
+      themeBtn.addEventListener("click", () => {
+        applyTheme(state.theme === "dark" ? "light" : "dark");
+      });
+
+      pauseBtn.addEventListener("click", () => {
+        state.paused = !state.paused;
+        applyLanguage(state.lang);
+      });
+
+      resetBtn.addEventListener("click", () => {
+        resetChain(state.sequence);
+      });
+
+      presetSelect.addEventListener("change", () => {
+        resetChain(presetSelect.value);
+      });
+
+      applySeqBtn.addEventListener("click", () => {
+        resetChain(customSeqInput.value);
+      });
+
+      hydroSlider.addEventListener("input", () => {
+        state.params.hydroStrength = parseFloat(hydroSlider.value);
+        document.getElementById("outHydro").textContent = state.params.hydroStrength.toFixed(2);
+      });
+
+      elecSlider.addEventListener("input", () => {
+        state.params.elecStrength = parseFloat(elecSlider.value);
+        document.getElementById("outElec").textContent = state.params.elecStrength.toFixed(2);
+      });
+
+      tempSlider.addEventListener("input", () => {
+        state.params.temperature = parseFloat(tempSlider.value);
+        document.getElementById("outTemp").textContent = state.params.temperature.toFixed(2);
+      });
+
+      global.addEventListener("resize", () => {
+        resizeCanvas();
+      });
+
+      resetChain(state.sequence);
+      applyLanguage(state.lang);
+
+      function loop() {
+        const { width, height } = resizeCanvas();
+        stepPhysics(width, height);
+        renderScene(width, height);
+        updateMetrics();
+        global.requestAnimationFrame(loop);
+      }
+
+      global.requestAnimationFrame(loop);
+    })(typeof window !== "undefined" ? window : globalThis);
+  </script>
+</body>
+</html>
