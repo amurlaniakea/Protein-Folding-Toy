@@ -65,4 +65,6 @@ node --test tests/*.test.js
 python3 -m http.server 8000
 ```
 
+Live Demo: `https://amurlaniakea.github.io/Protein-Folding-Toy/`
+
 Repositorio / Repository: `https://github.com/amurlaniakea/Protein-Folding-Toy`
